@@ -1,0 +1,48 @@
+# clipper config. Paths are relative to this file.
+[brand]
+handle = ""            # @handle burned under the hook; empty = none
+
+[clip]
+min_seconds = 12      # sanity only, not a target
+max_seconds = 600     # a block longer than this is a bad segmentation
+lead = 0.35            # seconds of air before the first word
+tail = 0.45            # seconds after the last word
+per_episode = 4        # clips selected per show
+
+[llm]
+# Any OpenAI-compatible endpoint. Default: abliterated 24B on OpenRouter.
+base_url = "https://openrouter.ai/api/v1"
+model = "thedrummer/cydonia-24b-v4.1"
+api_key_env = "OPENROUTER_API_KEY"
+api_key_file = "~/openrouter/apikey.txt"
+temperature = 0.35
+parallel = 4
+timeout = 240
+
+[asr]
+model = "models/ggml-large-v3-turbo.bin"
+language = "en"
+threads = 6
+
+[instagram]
+# Instagram Login (professional account). Token: 60-day long-lived user token.
+api_version = "v27.0"
+ig_user_id = ""
+token_env = "IG_TOKEN"
+share_to_feed = true
+thumb_offset_s = 1.0
+# Either serve media yourself...
+public_base = ""
+# ...or upload from the shell; stdout's last line must be the public URL.
+upload_cmd = ""
+
+[x]
+# OAuth 2.0 user token with tweet.write + media.write (+ offline.access).
+env.user_token = "X_USER_TOKEN"
+env.refresh_token = "X_REFRESH_TOKEN"
+env.client_id = "X_CLIENT_ID"
+alt_text = ""
+
+[publish]
+# platforms posted by `clip.py run --publish`
+platforms = ["instagram", "x"]
