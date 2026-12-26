@@ -34,7 +34,7 @@ standalone value, and renders the top picks per episode. Sanity limits only
 | `config.toml` | all settings; no secret values in it |
 | `tests/` | network-free pytest suite |
 | `deploy/com.clipper.plist` | launchd template; edit paths, then copy to `~/Library/LaunchAgents/` |
-| `logs/` | historical build notes; runtime logs go here (`logs/run.log`) |
+| `logs/` | created on demand; runtime logs (`logs/run.log`) go here when started by the launchd template |
 
 Paths created at runtime (all gitignored): `state.db`, `data/<episode>/` (`audio.wav`,
 `words.json`, `urls.json`), `media/<episode>/<start>.mp4|.jpg|.x.mp4`, `models/`,
@@ -221,5 +221,6 @@ Tests monkeypatch network (`afplus.probe`, `urllib.request`) and use temp paths 
 
 `data/`, `media/`, `models/` (the whisper model is ~1.6 GB, download separately),
 `.venv/`, `state.db`, and the Postline scheduler app (`~/publisher`). The plist
-uses `/Users/you/clipper` — replace `you` and the label with your username before
-loading it with `launchctl`.
+uses `/Users/you/clipper` — replace `you` and the label with your username, and
+`mkdir -p logs` (the plist writes `logs/run.log`), before loading it with
+`launchctl`.
