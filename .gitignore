@@ -8,3 +8,4 @@ models
 state.db
 logs/*.log
 .pytest_cache/
+.DS_Store
