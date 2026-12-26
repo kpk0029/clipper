@@ -40,23 +40,62 @@ Paths created at runtime (all gitignored): `state.db`, `data/<episode>/` (`audio
 `words.json`, `urls.json`), `media/<episode>/<start>.mp4|.jpg|.x.mp4`, `models/`,
 `.venv/`.
 
-## Prerequisites
+## What it needs
 
-- macOS arm64 (Apple Silicon), Homebrew on `PATH`
-- `ffmpeg` / `ffprobe` (no libass required; captions are Pillow-drawn)
-- `whisper-cli` (whisper.cpp) and a model placed at `models/ggml-large-v3-turbo.bin`
-  (or change `[asr] model`)
-- Python 3.12+ with a venv; only runtime dependency is `Pillow`
-  (`python3 -m venv .venv && .venv/bin/pip install Pillow pytest ruff`)
-- System fonts: the caption code tries Arial Black / Impact / Arial Bold under
-  `/System/Library/Fonts/Supplemental/`; on another OS add a font path in `captions.py`
-- An OpenAI-compatible LLM endpoint with a key (default config points at OpenRouter
-  + `thedrummer/cydonia-24b-v4.1`; any chat model can be substituted in `[llm]`)
-- A subscription/session for the archive source (see "Secrets")
+| to produce an `.mp4` | what it is | how to install |
+|---|---|---|
+| `ffmpeg` + `ffprobe` | source range grab, 9:16 compose, karaoke burn-in, loudnorm, encode | `brew install ffmpeg` (macOS); `apt install ffmpeg` (Linux) |
+| `whisper-cli` + model | word-level transcript (`words.json`) used by select and caption timing | `brew install whisper.cpp`; model: see below (~1.6 GB) |
+| `Pillow` | caption rasterizer; only Python runtime dependency | `pip install Pillow` (in the venv) |
+| Fonts | Arial Black / Impact / Arial Bold at `/System/Library/Fonts/Supplemental/` | present on macOS; elsewhere edit `FONT_CANDIDATES` in `captions.py` |
+| Archive session + RSS | episode metadata, signed HLS video, feed audio | your `afp_cookie` and `afp_rss_url` files (Configure step 1) |
 
-## Setup
+Required only for **select** (the step that chooses moments and writes titles/captions):
+an OpenAI-compatible LLM key — default `OPENROUTER_API_KEY`, model
+`thedrummer/cydonia-24b-v4.1` (any chat model can be substituted in `[llm]`).
+`render` itself is fully local and calls no model.
+
+Required only for **publish** (you can render and keep `.mp4`s without these):
+Instagram (`IG_TOKEN`, plus `instagram.public_base` or `instagram.upload_cmd`) and
+X (`X_USER_TOKEN`, `X_REFRESH_TOKEN`, `X_CLIENT_ID`). All are optional warnings in
+`doctor`; see the `[instagram]` / `[x]` comments in `config.toml` and `README.md`.
+
+Hardware/OS: developed and verified on macOS arm64 (Apple Silicon, M1 Pro); the
+Python, ffmpeg and Pillow code is portable, whisper.cpp works on Linux too. ASR
+throughput reference: ~13–16× realtime on M1 Pro (measured: 149 min → 543 s; budget 7–11 min per 2.5 h show); sizing:
+`models/ggml-large-v3-turbo.bin` = 1.6 GB, one episode's `audio.wav` ~200–275 MB
+(deleted after select by `backfill`), rendered clip 20–125 MB per 1–5 min clip.
+
+## Install
+
+```bash
+# 1. system tools (macOS)
+brew install ffmpeg whisper.cpp
+command -v ffmpeg ffprobe whisper-cli      # all three must resolve
+
+# 2. whisper model (~1.6 GB, resumable via -C -)
+mkdir -p models
+curl -L -C - -o models/ggml-large-v3-turbo.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
+ls -l models/ggml-large-v3-turbo.bin       # expect 1,624,555,275 bytes
+
+# 3. Python env (3.12+; runtime dependency is Pillow only)
+python3 -m venv .venv
+.venv/bin/pip install Pillow pytest ruff   # pytest/ruff are dev-only
+```
+
+On Linux swap step 1 for `apt install ffmpeg` and build whisper.cpp from source
+(`make` gives `build/bin/whisper-cli`, put it on `PATH`); otherwise identical.
+If you use another whisper model, update `[asr] model` in `config.toml`.
+
+## Configure
 
 1. **Secrets.** Two files, mode `0600`, created by you (never committed, never printed):
+   You need a subscription/login on `americafirst.plus` — the RSS URL carries a
+   read-only feed token, the cookie authenticates the members-only watch pages that
+   mint the signed HLS video URLs. Both are obtained from your own browser session
+   (developer tools → Network → the RSS request URL; the site's `Cookie` header),
+   never from a file in this repo.
    - `~/.config/clipper/afp_rss_url` — one line: the member RSS feed URL (tokenized)
    - `~/.config/clipper/afp_cookie` — one line: the site session cookie
    Environment overrides: `AFP_RSS_URL`, `AFP_COOKIE`.
